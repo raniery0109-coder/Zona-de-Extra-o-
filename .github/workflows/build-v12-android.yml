@@ -18,6 +18,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Validate offline game assets and JavaScript
+        run: |
+          test -s v12/cover.webp
+          cmp v12/index.html v12/www/index.html
+          cmp v12/index.html v12/android/app/src/main/assets/index.html
+          cmp v12/cover.webp v12/www/cover.webp
+          cmp v12/cover.webp v12/android/app/src/main/assets/cover.webp
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('v12/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) throw new Error('Nenhum script encontrado');
+          scripts.forEach((match, index) => new Function(match[1]));
+          console.log('JavaScript válido; assets offline sincronizados.');
+          NODE
       - name: Assemble debug APK
         working-directory: v12/android
         run: gradle --no-daemon assembleDebug
