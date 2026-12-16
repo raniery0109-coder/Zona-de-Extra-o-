@@ -27,8 +27,8 @@ button:active{background:#63784b}
 <canvas id="game"></canvas>
 <div class="top"><div class="panel"><div class="brand">ZONA DE EXTRAÇÃO <span class="muted">V12.0 DEV</span></div><div class="muted">SETOR FLORESTAL • OFFLINE</div></div><div class="panel" id="objective">OBJETIVO: encontre suprimentos</div></div>
 <div id="status"><div class="stat">❤ VIDA <b id="hp">100</b></div><div class="stat">◈ STAMINA <b id="st">100</b></div><div class="stat">MOCHILA <b id="count">0/12</b></div></div>
-<div class="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button id="view">1ª / 3ª PESSOA</button><button id="loot">PEGAR LOOT</button><button id="bag">INVENTÁRIO</button><button id="run">CORRER</button></div></div>
-<div id="inventory"><h2>MOCHILA DE OPERAÇÃO</h2><div class="muted">Equipamento e recursos coletados</div><div class="slots" id="slots"></div><button id="close">FECHAR</button></div><div id="toast"></div>
+<div class="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button id="view">1ª / 3ª PESSOA</button><button id="loot">PEGAR LOOT</button><button id="bag">INVENTÁRIO</button><button id="run">CORRER</button><button id="shoot">ATIRAR</button><button id="mission">MISSÃO</button></div></div>
+<div id="inventory"><h2>MOCHILA DE OPERAÇÃO</h2><div class="muted">Equipamento, munição e recursos coletados</div><div id="survival" class="muted">FOME 100% • SEDE 100% • MISSÃO: fale com o batedor</div><div class="slots" id="slots"></div><button id="close">FECHAR</button></div><div id="toast"></div>
 <script>
 (()=>{
 const canvas=document.querySelector('#game'),gl=canvas.getContext('webgl',{antialias:false,alpha:false});
@@ -46,7 +46,7 @@ function perspective(f,a,n,far){let t=1/Math.tan(f/2);return new Float32Array([t
 function look(eye,center){let z=norm(sub(eye,center)),x=norm(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1])}
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{let l=Math.hypot(...a)||1;return a.map(v=>v/l)};
 function model(x,y,z,sx,sy,sz){return new Float32Array([sx,0,0,0,0,sy,0,0,0,0,sz,0,x,y,z,1])}
-const player={x:0,z:4,yaw:0},crates=[[-4,0],[3,-5],[7,3],[-8,-4]],items=[],keys={};let third=true,running=false,stick={x:0,y:0},hp=100;
+const player={x:0,z:4,yaw:0},crates=[[-4,0],[3,-5],[7,3],[-8,-4]],items=[],keys={};let third=true,running=false,stick={x:0,y:0},hp=100,ammo=30,food=100,water=100,missionDone=false,extracting=false;const enemies=[{x:5,z:-1,hp:60,alive:true},{x:-7,z:5,hp:80,alive:true},{x:10,z:8,hp:100,alive:true}];
 function drawCube(vp,x,y,z,sx,sy,sz,col){gl.uniformMatrix4fv(mloc,false,mul(vp,model(x,y,z,sx,sy,sz)));gl.uniform4fv(cloc,col);gl.drawArrays(gl.TRIANGLES,0,36)}
 function frame(){let w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,1.25);if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){canvas.width=w*dpr;canvas.height=h*dpr;gl.viewport(0,0,canvas.width,canvas.height)}
 let speed=running?.105:.055,forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-stick.y,side=(keys.KeyD?1:0)-(keys.KeyA?1:0)+stick.x;
@@ -57,9 +57,9 @@ gl.clearColor(.28,.37,.31,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);g
 drawCube(vp,0,-.18,0,30,.15,30,[.22,.29,.22,1]);
 for(let i=-5;i<=5;i++){drawCube(vp,i*5,.0,-10,.055,.02,30,[.3,.37,.29,1]);drawCube(vp,0,.0,i*5,30,.02,.055,[.3,.37,.29,1])}
 for(let i=0;i<crates.length;i++){let [x,z]=crates[i];drawCube(vp,x,.45,z,.55,.45,.55,items.includes(i)?[.2,.25,.2,1]:[.55,.36,.17,1]);drawCube(vp,x,.93,z,.58,.06,.58,[.3,.22,.13,1])}
-for(let i=0;i<22;i++){let x=Math.sin(i*91)*17,z=Math.cos(i*37)*17;drawCube(vp,x,1.15,z,.25,1.15,.25,[.15,.25,.17,1]);drawCube(vp,x,2.45,z,.95,1.25,.95,[.16,.3,.19,1])}
+for(let i=0;i<22;i++){let x=Math.sin(i*91)*17,z=Math.cos(i*37)*17;drawCube(vp,x,1.15,z,.25,1.15,.25,[.15,.25,.17,1]);drawCube(vp,x,2.45,z,.95,1.25,.95,[.16,.3,.19,1])}\nfor(const e of enemies){if(!e.alive)continue;drawCube(vp,e.x,.8,e.z,.3,.8,.28,[.42,.18,.14,1]);drawCube(vp,e.x,1.65,e.z,.24,.24,.24,[.58,.37,.27,1]);}
 if(third){drawCube(vp,player.x,.85,player.z,.28,.75,.25,[.68,.68,.53,1]);drawCube(vp,player.x,1.65,player.z,.22,.22,.22,[.72,.62,.48,1])}
-requestAnimationFrame(frame)}
+if(Math.random()<.012){food=Math.max(0,food-.08);water=Math.max(0,water-.13);if(food===0||water===0)hp=Math.max(0,hp-.08);document.querySelector('#hp').textContent=Math.ceil(hp);document.querySelector('#st').textContent=Math.ceil(Math.min(food,water));document.querySelector('#survival').textContent='FOME '+Math.ceil(food)+'% • SEDE '+Math.ceil(water)+'% • '+(missionDone?'MISSÃO CONCLUÍDA':'MISSÃO: elimine os saqueadores');}\nfor(const e of enemies){if(!e.alive)continue;let dx=player.x-e.x,dz=player.z-e.z,dist=Math.hypot(dx,dz);if(dist<8){e.x+=dx/(dist||1)*.009;e.z+=dz/(dist||1)*.009;if(dist<1.5&&Math.random()<.04){hp=Math.max(0,hp-1);document.querySelector('#hp').textContent=Math.ceil(hp)}}}\nrequestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')collect()});window.addEventListener('keyup',e=>keys[e.code]=false);
 let dragging=false,stickEl=document.querySelector('#stick'),nub=document.querySelector('#nub');
@@ -69,8 +69,8 @@ let lookTouch=null;canvas.addEventListener('pointerdown',e=>{if(e.clientX>innerW
 function toast(t){let el=document.querySelector('#toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',1700)}
 function collect(){let near=crates.map((p,i)=>({i,d:Math.hypot(p[0]-player.x,p[1]-player.z)})).filter(o=>o.d<2.2&&!items.includes(o.i)).sort((a,b)=>a.d-b.d)[0];if(!near){toast('Chegue perto de uma caixa de suprimentos');return}items.push(near.i);document.querySelector('#count').textContent=items.length+'/12';toast('Suprimento coletado!');renderBag()}
 function renderBag(){let names=['Munição 5.56','Kit médico','Água','Peças'];document.querySelector('#slots').innerHTML=Array.from({length:12},(_,i)=>'<div class="slot">'+(i<items.length?'▣ '+names[i%names.length]:'Vazio')+'</div>').join('')}
-document.querySelector('#loot').onclick=collect;document.querySelector('#view').onclick=()=>{third=!third;toast(third?'Câmera em terceira pessoa':'Câmera em primeira pessoa')};
+document.querySelector('#loot').onclick=collect;\ndocument.querySelector('#shoot').onclick=()=>{if(ammo<=0){toast('Sem munição!');return}ammo--;let target=enemies.filter(e=>e.alive&&Math.hypot(e.x-player.x,e.z-player.z)<12).sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z))[0];if(target){target.hp-=30;toast('Disparo! '+ammo+' munições');if(target.hp<=0){target.alive=false;items.push(0);document.querySelector('#count').textContent=items.length+'/12';toast('Saqueador eliminado: loot obtido')}}else toast('Nenhum inimigo no alcance');};\ndocument.querySelector('#mission').onclick=()=>{if(Math.hypot(player.x-0,player.z-0)<3){missionDone=true;toast('Missão aceita: elimine os saqueadores')}else toast('Procure o batedor no acampamento central')};document.querySelector('#view').onclick=()=>{third=!third;toast(third?'Câmera em terceira pessoa':'Câmera em primeira pessoa')};
 document.querySelector('#run').onpointerdown=()=>running=true;document.querySelector('#run').onpointerup=()=>running=false;
-document.querySelector('#bag').onclick=()=>{renderBag();document.querySelector('#inventory').style.display='block'};document.querySelector('#close').onclick=()=>document.querySelector('#inventory').style.display='none';
+document.querySelector('#bag').onclick=()=>{renderBag();document.querySelector('#inventory').style.display='block'};\n// Interação de sobrevivência e extração por proximidade.\nwindow.addEventListener('keydown',e=>{if(e.code==='KeyF'){if(Math.hypot(player.x,player.z)<3){food=Math.min(100,food+25);water=Math.min(100,water+25);toast('Suprimentos consumidos')}}if(e.code==='KeyX'&&Math.hypot(player.x-12,player.z-12)<3){if(enemies.every(e=>!e.alive)){toast('EXTRAÇÃO CONCLUÍDA!');document.querySelector('#objective').textContent='OPERAÇÃO CONCLUÍDA'}else toast('Elimine todos os saqueadores antes de extrair')}});document.querySelector('#close').onclick=()=>document.querySelector('#inventory').style.display='none';
 })();
 </script></body></html>
