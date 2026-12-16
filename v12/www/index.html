@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#111814"><title>Zona de Extração V12</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111814;color:#e9eee8;font-family:system-ui,Arial;touch-action:none}
-#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:auto}
 .top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;gap:8px}
 .panel{background:#111b16dd;border:1px solid #526657;border-radius:9px;padding:8px 11px;font-size:12px;box-shadow:0 3px 14px #0008}
 .brand{font-weight:900;letter-spacing:1px;color:#c6d8a7}.muted{color:#9eae9d}
@@ -25,7 +25,7 @@ button:active{background:#63784b}
 @media(min-width:800px){#stick{left:45px;bottom:45px}.actions{right:35px;bottom:35px}}
 
 #cover{position:fixed;inset:0;z-index:50;background:#080d09f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:18px}#cover img{width:min(72vw,260px);height:auto;aspect-ratio:1;object-fit:cover;border:1px solid #819176;border-radius:12px;box-shadow:0 10px 35px #000b}#cover .caption{color:#b8c7aa;font-size:12px;letter-spacing:2px;font-weight:800}#cover button{min-width:190px;padding:14px 20px;font-size:13px;background:#5e773e;border-color:#a8c27e}
-</style></head><body>
+/* Interface tática refinada */\n.panel,.stat{backdrop-filter:blur(9px);background:linear-gradient(135deg,#18241eeF,#0b120edb);border-color:#87927688;box-shadow:0 5px 20px #0009,inset 0 1px #ffffff12}\n.brand{color:#d5e4b5;text-shadow:0 1px 8px #9ab36b55}\nbutton{background:linear-gradient(180deg,#344635,#1a281e);border-color:#9aa985;box-shadow:0 3px 10px #0007,inset 0 1px #ffffff18;text-shadow:0 1px #000}\nbutton:active{transform:translateY(1px);filter:brightness(1.2)}\n#inventory{backdrop-filter:blur(14px);background:linear-gradient(145deg,#17231cf7,#080e0bf5);box-shadow:0 12px 40px #000b}\n.slot{background:linear-gradient(145deg,#253429,#111b15);border-color:#71826788;box-shadow:inset 0 1px #ffffff0b}\n#stick{box-shadow:0 4px 18px #0008,inset 0 0 20px #b5d69a16}\n</style></head><body>
 <div id="cover"><img src="cover.webp" alt="Arte de capa Zona de Extração"><div class="caption">SOBREVIVA. SAQUEIE. EXTRAIA.</div><button id="start">INICIAR OPERAÇÃO</button></div>
 <canvas id="game"></canvas>
 <div class="top"><div class="panel"><div class="brand">ZONA DE EXTRAÇÃO <span class="muted">V12.0 DEV</span></div><div class="muted">SETOR FLORESTAL • OFFLINE</div></div><div class="panel" id="objective">OBJETIVO: encontre suprimentos</div></div>
@@ -34,15 +34,25 @@ button:active{background:#63784b}
 <div id="inventory"><h2>MOCHILA DE OPERAÇÃO</h2><div class="muted">Equipamento, munição e recursos coletados</div><div id="survival" class="muted">FOME 100% • SEDE 100% • MISSÃO: fale com o batedor</div><div class="slots" id="slots"></div><button id="close">FECHAR</button></div><div id="toast"></div>
 <script>
 (()=>{
-const canvas=document.querySelector('#game'),gl=canvas.getContext('webgl',{antialias:false,alpha:false});
+const canvas=document.querySelector('#game'),gl=canvas.getContext('webgl',{antialias:true,alpha:false,powerPreference:'high-performance'});
 if(!gl){document.querySelector('#objective').textContent='WebGL não disponível neste aparelho';return}
-const vs='attribute vec3 p;uniform mat4 mvp;void main(){gl_Position=mvp*vec4(p,1.0);}';
-const fs='precision mediump float;uniform vec4 color;void main(){gl_FragColor=color;}';
+const vs='attribute vec3 p;attribute vec3 n;uniform mat4 mvp;varying float light;void main(){vec3 L=normalize(vec3(-0.45,0.85,0.35));light=0.58+0.42*max(dot(normalize(n),L),0.0);gl_Position=mvp*vec4(p,1.0);}';
+const fs='precision mediump float;uniform vec4 color;varying float light;void main(){vec3 c=color.rgb*light;gl_FragColor=vec4(c, color.a);}';
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s}
 const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);gl.useProgram(prog);
-const verts=new Float32Array([-1,-1,-1,1,-1,-1,1,1,-1,-1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,-1,1,1,1,1,-1,1,1,-1,-1,-1,-1,1,-1,1,1,-1,-1,-1,-1,1,1,-1,1,1,-1,1,-1,-1,-1,-1,-1,1,1,-1,1,1,1,-1,-1,-1,1,1,1,-1,1,1,-1,1,-1,-1,1,-1,1,1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,-1,1,1,-1,1,1,-1,-1,-1,-1,1,1,-1,1,1,-1,1,-1]);
-const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW);
+const faces=[
+{n:[0,0,-1],v:[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,-1,-1],[1,1,-1],[-1,1,-1]]},
+{n:[0,0,1],v:[[-1,-1,1],[1,1,1],[1,-1,1],[-1,-1,1],[-1,1,1],[1,1,1]]},
+{n:[-1,0,0],v:[[-1,-1,-1],[-1,1,1],[-1,-1,1],[-1,-1,-1],[-1,1,-1],[-1,1,1]]},
+{n:[1,0,0],v:[[1,-1,-1],[1,-1,1],[1,1,1],[1,-1,-1],[1,1,1],[1,1,-1]]},
+{n:[0,1,0],v:[[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,-1],[1,1,1],[-1,1,1]]},
+{n:[0,-1,0],v:[[-1,-1,-1],[1,-1,1],[1,-1,-1],[-1,-1,-1],[-1,-1,1],[1,-1,1]]}
+];
+const verts=[],normals=[];for(const f of faces)for(const v of f.v){verts.push(...v);normals.push(...f.n)}
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
 const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);
+const nbuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(normals),gl.STATIC_DRAW);
+const nloc=gl.getAttribLocation(prog,'n');gl.enableVertexAttribArray(nloc);gl.vertexAttribPointer(nloc,3,gl.FLOAT,false,0,0);
 const mloc=gl.getUniformLocation(prog,'mvp'),cloc=gl.getUniformLocation(prog,'color');
 function mul(a,b){let o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
 function perspective(f,a,n,far){let t=1/Math.tan(f/2);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(far+n)/(n-far),-1,0,0,2*far*n/(n-far),0])}
@@ -56,11 +66,19 @@ let speed=running?.105:.055,forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-stick.y,side
 player.x+= (Math.sin(player.yaw)*forward+Math.cos(player.yaw)*side)*speed;player.z+=(-Math.cos(player.yaw)*forward+Math.sin(player.yaw)*side)*speed;
 let eye=third?[player.x+Math.sin(player.yaw)*5,3.1,player.z+Math.cos(player.yaw)*5]:[player.x,1.55,player.z],target=third?[player.x,1,player.z]:[player.x+Math.sin(player.yaw)*8,1.5,player.z-Math.cos(player.yaw)*8];
 let vp=mul(perspective(1.05,canvas.width/canvas.height,.1,100),look(eye,target));
-gl.clearColor(.28,.37,.31,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+gl.clearColor(.36,.43,.43,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
 drawCube(vp,0,-.18,0,30,.15,30,[.22,.29,.22,1]);
 for(let i=-5;i<=5;i++){drawCube(vp,i*5,.0,-10,.055,.02,30,[.3,.37,.29,1]);drawCube(vp,0,.0,i*5,30,.02,.055,[.3,.37,.29,1])}
 for(let i=0;i<crates.length;i++){let [x,z]=crates[i];drawCube(vp,x,.45,z,.55,.45,.55,items.includes(i)?[.2,.25,.2,1]:[.55,.36,.17,1]);drawCube(vp,x,.93,z,.58,.06,.58,[.3,.22,.13,1])}
-for(let i=0;i<22;i++){let x=Math.sin(i*91)*17,z=Math.cos(i*37)*17;drawCube(vp,x,1.15,z,.25,1.15,.25,[.15,.25,.17,1]);drawCube(vp,x,2.45,z,.95,1.25,.95,[.16,.3,.19,1])}
+// Vegetação geométrica low-poly, com troncos e copas em camadas.
+for(let i=0;i<28;i++){let x=Math.sin(i*91)*20,z=Math.cos(i*37)*20;if(Math.hypot(x-player.x,z-player.z)<3)continue;drawCube(vp,x,.9,z,.22,.9,.22,[.25,.2,.13,1]);drawCube(vp,x,1.95,z,.8,.95,.8,[.13,.25,.17,1]);drawCube(vp,x,2.55,z,.56,.58,.56,[.18,.32,.2,1])}
+// Posto militar, contêineres, muros de concreto e barricadas de cobertura.
+drawCube(vp,-8,.8,-10,3.2,.8,.22,[.39,.42,.36,1]);drawCube(vp,-8,1.75,-10,3.2,.18,.22,[.27,.31,.27,1]);
+drawCube(vp,8,.75,-12,2.2,.75,.8,[.34,.39,.34,1]);drawCube(vp,8,1.53,-12,2.25,.08,.84,[.24,.29,.25,1]);
+drawCube(vp,-12,.65,5,2.5,.65,.8,[.36,.39,.34,1]);drawCube(vp,-12,1.32,5,2.55,.07,.84,[.24,.28,.24,1]);
+for(let i=0;i<6;i++){drawCube(vp,-3+i*1.2,.38,-7,.48,.38,.22,[.48,.43,.32,1]);drawCube(vp,5+i*.9,.38,7,.4,.38,.2,[.47,.42,.31,1])}
+// Estrutura de observação e antena.
+drawCube(vp,15,.9,-3,.18,.9,.18,[.3,.31,.28,1]);drawCube(vp,15,1.85,-3,1.25,.12,1.05,[.35,.38,.32,1]);drawCube(vp,15,2.65,-3,.12,.85,.12,[.22,.26,.22,1]);
 // Batedor e ponto de extração
 drawCube(vp,0,.8,0,.32,.8,.3,[.22,.48,.55,1]);drawCube(vp,0,1.65,0,.24,.24,.24,[.72,.58,.42,1]);drawCube(vp,12,.18,12,1.1,.18,1.1,[.15,.65,.3,1]);drawCube(vp,12,1.1,12,.12,1,.12,[.15,.85,.4,1]);
 for(const e of enemies){if(!e.alive)continue;let s=e.boss?1.25:1;drawCube(vp,e.x,.8*s,e.z,.3*s,.8*s,.28*s,e.boss?[.55,.12,.12,1]:[.42,.18,.14,1]);drawCube(vp,e.x,1.65*s,e.z,.24*s,.24*s,.24*s,[.58,.37,.27,1]);}
