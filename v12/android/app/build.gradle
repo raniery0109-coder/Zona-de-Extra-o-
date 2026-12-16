@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 
 android {
     namespace 'com.zonaextracao.v12'
-    compileSdk 35
+    compileSdk 34
 
     defaultConfig {
         applicationId 'com.zonaextracao.v12'
