@@ -2,6 +2,9 @@
 
 A V12 está isolada na branch `v12-dev`. A versão V10.1 original permanece preservada em `main`.
 
+## Tela inicial e arte
+- A tela de entrada exibe a arte original de capa do projeto (`cover.webp`), armazenada localmente para funcionar offline.
+
 ## Protótipo atual
 - Cena 3D simples renderizada por WebGL, sem biblioteca externa.
 - Execução offline dentro do navegador ou do WebView Android.
