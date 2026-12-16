@@ -23,7 +23,10 @@ button:active{background:#63784b}
 .slot{min-height:62px;border:1px solid #536653;border-radius:7px;background:#1a281f;padding:8px;font-size:11px}
 #toast{position:fixed;top:75px;left:50%;transform:translateX(-50%);background:#17251c;border:1px solid #849476;border-radius:8px;padding:8px 13px;font-size:12px;display:none}
 @media(min-width:800px){#stick{left:45px;bottom:45px}.actions{right:35px;bottom:35px}}
+
+#cover{position:fixed;inset:0;z-index:50;background:#080d09f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:18px}#cover img{width:min(72vw,260px);height:auto;aspect-ratio:1;object-fit:cover;border:1px solid #819176;border-radius:12px;box-shadow:0 10px 35px #000b}#cover .caption{color:#b8c7aa;font-size:12px;letter-spacing:2px;font-weight:800}#cover button{min-width:190px;padding:14px 20px;font-size:13px;background:#5e773e;border-color:#a8c27e}
 </style></head><body>
+<div id="cover"><img src="cover.webp" alt="Arte de capa Zona de Extração"><div class="caption">SOBREVIVA. SAQUEIE. EXTRAIA.</div><button id="start">INICIAR OPERAÇÃO</button></div>
 <canvas id="game"></canvas>
 <div class="top"><div class="panel"><div class="brand">ZONA DE EXTRAÇÃO <span class="muted">V12.0 DEV</span></div><div class="muted">SETOR FLORESTAL • OFFLINE</div></div><div class="panel" id="objective">OBJETIVO: encontre suprimentos</div></div>
 <div id="status"><div class="stat">❤ VIDA <b id="hp">100</b></div><div class="stat">◈ STAMINA <b id="st">100</b></div><div class="stat">MOCHILA <b id="count">0/12</b></div></div>
@@ -83,5 +86,6 @@ document.querySelector('#run').onpointerdown=()=>running=true;document.querySele
 document.querySelector('#bag').onclick=()=>{renderBag();document.querySelector('#inventory').style.display='block'};
 // Interação de sobrevivência e extração por proximidade.
 window.addEventListener('keydown',e=>{if(e.code==='KeyF'){if(Math.hypot(player.x,player.z)<3){food=Math.min(100,food+25);water=Math.min(100,water+25);toast('Suprimentos consumidos')}}if(e.code==='KeyX'&&Math.hypot(player.x-12,player.z-12)<3){if(questAccepted&&enemies.every(e=>!e.alive)){missionDone=true;toast('EXTRAÇÃO CONCLUÍDA!');document.querySelector('#objective').textContent='OPERAÇÃO CONCLUÍDA'}else toast('Fale com o batedor e elimine todos os inimigos e o chefe')}});document.querySelector('#close').onclick=()=>document.querySelector('#inventory').style.display='none';
+document.querySelector('#start').onclick=()=>document.querySelector('#cover').remove();
 })();
 </script></body></html>
