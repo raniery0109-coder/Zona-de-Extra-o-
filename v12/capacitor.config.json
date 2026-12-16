@@ -1,0 +1,6 @@
+{
+  "appId": "com.zonadeextracao.game",
+  "appName": "Zona de Extração",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
