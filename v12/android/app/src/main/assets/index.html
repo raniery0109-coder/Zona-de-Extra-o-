@@ -25,7 +25,14 @@ button:active{background:#63784b}
 @media(min-width:800px){#stick{left:45px;bottom:45px}.actions{right:35px;bottom:35px}}
 
 #cover{position:fixed;inset:0;z-index:50;background:#080d09f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:18px}#cover img{width:min(72vw,260px);height:auto;aspect-ratio:1;object-fit:cover;border:1px solid #819176;border-radius:12px;box-shadow:0 10px 35px #000b}#cover .caption{color:#b8c7aa;font-size:12px;letter-spacing:2px;font-weight:800}#cover button{min-width:190px;padding:14px 20px;font-size:13px;background:#5e773e;border-color:#a8c27e}
-/* Interface tática refinada */\n.panel,.stat{backdrop-filter:blur(9px);background:linear-gradient(135deg,#18241eeF,#0b120edb);border-color:#87927688;box-shadow:0 5px 20px #0009,inset 0 1px #ffffff12}\n.brand{color:#d5e4b5;text-shadow:0 1px 8px #9ab36b55}\nbutton{background:linear-gradient(180deg,#344635,#1a281e);border-color:#9aa985;box-shadow:0 3px 10px #0007,inset 0 1px #ffffff18;text-shadow:0 1px #000}\nbutton:active{transform:translateY(1px);filter:brightness(1.2)}\n#inventory{backdrop-filter:blur(14px);background:linear-gradient(145deg,#17231cf7,#080e0bf5);box-shadow:0 12px 40px #000b}\n.slot{background:linear-gradient(145deg,#253429,#111b15);border-color:#71826788;box-shadow:inset 0 1px #ffffff0b}\n#stick{box-shadow:0 4px 18px #0008,inset 0 0 20px #b5d69a16}\n</style></head><body>
+/* Interface tática refinada */
+.panel,.stat{backdrop-filter:blur(9px);background:linear-gradient(135deg,#18241eeF,#0b120edb);border-color:#87927688;box-shadow:0 5px 20px #0009,inset 0 1px #ffffff12}
+.brand{color:#d5e4b5;text-shadow:0 1px 8px #9ab36b55}
+button{background:linear-gradient(180deg,#344635,#1a281e);border-color:#9aa985;box-shadow:0 3px 10px #0007,inset 0 1px #ffffff18;text-shadow:0 1px #000}
+button:active{transform:translateY(1px);filter:brightness(1.2)}
+#inventory{backdrop-filter:blur(14px);background:linear-gradient(145deg,#17231cf7,#080e0bf5);box-shadow:0 12px 40px #000b}
+.slot{background:linear-gradient(145deg,#253429,#111b15);border-color:#71826788;box-shadow:inset 0 1px #ffffff0b}
+#stick{box-shadow:0 4px 18px #0008,inset 0 0 20px #b5d69a16}\n</style></head><body>
 <div id="cover"><img src="cover.webp" alt="Arte de capa Zona de Extração"><div class="caption">SOBREVIVA. SAQUEIE. EXTRAIA.</div><button id="start">INICIAR OPERAÇÃO</button></div>
 <canvas id="game"></canvas>
 <div class="top"><div class="panel"><div class="brand">ZONA DE EXTRAÇÃO <span class="muted">V12.0 DEV</span></div><div class="muted">SETOR FLORESTAL • OFFLINE</div></div><div class="panel" id="objective">OBJETIVO: encontre suprimentos</div></div>
@@ -39,7 +46,7 @@ if(!gl){document.querySelector('#objective').textContent='WebGL não disponível
 const vs='attribute vec3 p;attribute vec3 n;uniform mat4 mvp;varying float light;void main(){vec3 L=normalize(vec3(-0.45,0.85,0.35));light=0.58+0.42*max(dot(normalize(n),L),0.0);gl_Position=mvp*vec4(p,1.0);}';
 const fs='precision mediump float;uniform vec4 color;varying float light;void main(){vec3 c=color.rgb*light;gl_FragColor=vec4(c, color.a);}';
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s}
-const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);gl.useProgram(prog);
+const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){document.querySelector('#objective').textContent='Falha ao iniciar os gráficos: '+gl.getProgramInfoLog(prog);return}gl.useProgram(prog);
 const faces=[
 {n:[0,0,-1],v:[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,-1,-1],[1,1,-1],[-1,1,-1]]},
 {n:[0,0,1],v:[[-1,-1,1],[1,1,1],[1,-1,1],[-1,-1,1],[-1,1,1],[1,1,1]]},
@@ -66,7 +73,7 @@ let speed=running?.105:.055,forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-stick.y,side
 player.x+= (Math.sin(player.yaw)*forward+Math.cos(player.yaw)*side)*speed;player.z+=(-Math.cos(player.yaw)*forward+Math.sin(player.yaw)*side)*speed;
 let eye=third?[player.x+Math.sin(player.yaw)*5,3.1,player.z+Math.cos(player.yaw)*5]:[player.x,1.55,player.z],target=third?[player.x,1+cameraPitch*5,player.z]:[player.x+Math.sin(player.yaw)*8,1.5+cameraPitch*8,player.z-Math.cos(player.yaw)*8];
 let vp=mul(perspective(1.05,canvas.width/canvas.height,.1,100),look(eye,target));
-gl.clearColor(.36,.43,.43,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+gl.clearColor(.36,.43,.43,1);gl.clearDepth(1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
 drawCube(vp,0,-.18,0,30,.15,30,[.22,.29,.22,1]);
 for(let i=-5;i<=5;i++){drawCube(vp,i*5,.0,-10,.055,.02,30,[.3,.37,.29,1]);drawCube(vp,0,.0,i*5,30,.02,.055,[.3,.37,.29,1])}
 for(let i=0;i<crates.length;i++){let [x,z]=crates[i];drawCube(vp,x,.45,z,.55,.45,.55,items.includes(i)?[.2,.25,.2,1]:[.55,.36,.17,1]);drawCube(vp,x,.93,z,.58,.06,.58,[.3,.22,.13,1])}
@@ -91,7 +98,7 @@ window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')colle
 let dragging=false,stickEl=document.querySelector('#stick'),nub=document.querySelector('#nub');
 function moveStick(e){let r=stickEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),m=Math.min(1,len/43);stick.x=dx/(len||1)*m;stick.y=dy/(len||1)*m;nub.style.transform='translate('+stick.x*34+'px,'+stick.y*34+'px)'}
 stickEl.addEventListener('pointerdown',e=>{dragging=true;stickEl.setPointerCapture(e.pointerId);moveStick(e)});stickEl.addEventListener('pointermove',e=>{if(dragging)moveStick(e)});stickEl.addEventListener('pointerup',()=>{dragging=false;stick={x:0,y:0};nub.style.transform=''});
-let lookTouch=null;canvas.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.42)lookTouch=e.clientX});canvas.addEventListener('pointermove',e=>{if(lookTouch!==null&&e.clientX>innerWidth*.42){player.yaw-=(e.clientX-lookTouch)*.006;cameraPitch=Math.max(-.42,Math.min(.42,cameraPitch-(e.clientY-(window.__lastLookY??e.clientY))*.004));window.__lastLookY=e.clientY;lookTouch=e.clientX}});canvas.addEventListener('pointerup',()=>{lookTouch=null;window.__lastLookY=undefined});canvas.addEventListener('pointercancel',()=>{lookTouch=null;window.__lastLookY=undefined});
+let lookTouch=null,lastLookY=null;canvas.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.42){lookTouch=e.clientX;lastLookY=e.clientY;canvas.setPointerCapture(e.pointerId)}});canvas.addEventListener('pointermove',e=>{if(lookTouch!==null){player.yaw-=(e.clientX-lookTouch)*.006;cameraPitch=Math.max(-.42,Math.min(.42,cameraPitch-(e.clientY-lastLookY)*.004));lastLookY=e.clientY;lookTouch=e.clientX}});function endLook(){lookTouch=null;lastLookY=null}canvas.addEventListener('pointerup',endLook);canvas.addEventListener('pointercancel',endLook);
 function toast(t){let el=document.querySelector('#toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',1700)}
 function collect(){let near=crates.map((p,i)=>({i,d:Math.hypot(p[0]-player.x,p[1]-player.z)})).filter(o=>o.d<2.2&&!items.includes(o.i)).sort((a,b)=>a.d-b.d)[0];if(!near){toast('Chegue perto de uma caixa de suprimentos');return}items.push(near.i);document.querySelector('#count').textContent=items.length+'/12';toast('Suprimento coletado!');renderBag()}
 function renderBag(){let names=['Munição 5.56','Kit médico','Água','Peças'];document.querySelector('#slots').innerHTML=Array.from({length:12},(_,i)=>'<div class="slot">'+(i<items.length?'▣ '+names[i%names.length]:'Vazio')+'</div>').join('')}
