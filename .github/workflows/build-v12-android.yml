@@ -31,7 +31,15 @@ jobs:
           const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
           if (!scripts.length) throw new Error('Nenhum script encontrado');
           scripts.forEach((match, index) => new Function(match[1]));
-          console.log('JavaScript válido; assets offline sincronizados.');
+          const ids = new Set([...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(m => m[1]));
+          const refs = [...html.matchAll(/document\\.querySelector\\(['"]#([^'"]+)['"]\\)/g)].map(m => m[1]);
+          const missing = [...new Set(refs)].filter(id => !ids.has(id));
+          if (missing.length) throw new Error('Elementos de interface ausentes: ' + missing.join(', '));
+          for (const feature of ['PEGAR LOOT','INVENTÁRIO','ATIRAR','MISSÃO','COMER / BEBER','EXTRAIR','cover.webp']) {
+            if (!html.includes(feature)) throw new Error('Recurso esperado ausente: ' + feature);
+          }
+          if (/https?:\\/\\//i.test(html)) throw new Error('O jogo deve manter seus recursos locais/offline.');
+          console.log('JavaScript, interface, recursos essenciais e assets offline validados.');
           NODE
       - name: Assemble debug APK
         working-directory: v12/android
