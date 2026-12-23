@@ -44,10 +44,15 @@ jobs:
       - name: Assemble debug APK
         working-directory: v12/android
         run: gradle --no-daemon assembleDebug
-      - name: Upload APK
+      - name: Assemble installable release variant (debug key for testing only)
+        working-directory: v12/android
+        run: gradle --no-daemon assembleRelease
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: Zona-de-Extracao-V12-debug
-          path: v12/android/app/build/outputs/apk/debug/app-debug.apk
+          name: Zona-de-Extracao-V12-Android-builds
+          path: |
+            v12/android/app/build/outputs/apk/debug/app-debug.apk
+            v12/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
