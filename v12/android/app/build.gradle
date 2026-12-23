@@ -11,4 +11,12 @@ android {
         versionCode 12
         versionName '12.0-dev'
     }
+
+    buildTypes {
+        release {
+            // Assinatura debug apenas para distribuir builds de teste; não é chave de publicação.
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+        }
+    }
 }
