@@ -17,7 +17,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.11.1'
       - name: Validate offline game assets and JavaScript
         run: |
           test -s v12/cover.webp
@@ -28,11 +28,11 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('v12/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
           if (!scripts.length) throw new Error('Nenhum script encontrado');
-          scripts.forEach((match, index) => new Function(match[1]));
-          const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1]));
-          const refs = [...html.matchAll(/document\.querySelector\(['"]#([^'"]+)['"]\)/g)].map(m => m[1]);
+          scripts.forEach((match) => new Function(match[1]));
+          const ids = new Set([...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(m => m[1]));
+          const refs = [...html.matchAll(/document\\.querySelector\\(['"]#([^'"]+)['"]\\)/g)].map(m => m[1]);
           const missing = [...new Set(refs)].filter(id => !ids.has(id));
           if (missing.length) throw new Error('Elementos de interface ausentes: ' + missing.join(', '));
           for (const feature of ['PEGAR LOOT','INVENTÁRIO','ATIRAR','MISSÃO','COMER / BEBER','EXTRAIR','cover.webp']) {
