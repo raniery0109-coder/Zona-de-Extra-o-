@@ -47,6 +47,32 @@ jobs:
       - name: Assemble installable release variant (debug key for testing only)
         working-directory: v12/android
         run: gradle --no-daemon assembleRelease
+      - name: Android emulator smoke test (debug and release)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            set -e
+            adb install v12/android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.zonaextracao.v12/.MainActivity
+            sleep 12
+            adb shell dumpsys activity activities | grep -q 'com.zonaextracao.v12/.MainActivity'
+            if adb logcat -d | grep -E 'FATAL EXCEPTION.*com.zonaextracao.v12|Process: com.zonaextracao.v12' | grep -q 'FATAL EXCEPTION'; then
+              echo "Falha fatal ao iniciar o APK debug"
+              exit 1
+            fi
+            adb uninstall com.zonaextracao.v12
+            adb install v12/android/app/build/outputs/apk/release/app-release.apk
+            adb shell am start -n com.zonaextracao.v12/.MainActivity
+            sleep 12
+            adb shell dumpsys activity activities | grep -q 'com.zonaextracao.v12/.MainActivity'
+            if adb logcat -d | grep -E 'FATAL EXCEPTION.*com.zonaextracao.v12|Process: com.zonaextracao.v12' | grep -q 'FATAL EXCEPTION'; then
+              echo "Falha fatal ao iniciar o APK release"
+              exit 1
+            fi
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
