@@ -47,13 +47,36 @@ jobs:
       - name: Assemble installable release variant (debug key for testing only)
         working-directory: v12/android
         run: gradle --no-daemon assembleRelease
+      - name: Verify APK sizes
+        working-directory: v12/android
+        run: |
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          test -s app/build/outputs/apk/release/app-release.apk
+          DEBUG_SIZE=$(stat -c%s app/build/outputs/apk/debug/app-debug.apk)
+          RELEASE_SIZE=$(stat -c%s app/build/outputs/apk/release/app-release.apk)
+          MAX_SIZE=$((300 * 1024 * 1024))
+          test "$DEBUG_SIZE" -le "$MAX_SIZE"
+          test "$RELEASE_SIZE" -le "$MAX_SIZE"
+          echo "Debug APK: $DEBUG_SIZE bytes"
+          echo "Release APK: $RELEASE_SIZE bytes"
+      - name: Upload APKs (even if emulator validation fails)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zona-de-Extracao-V12-Android-builds
+          path: |
+            v12/android/app/build/outputs/apk/debug/app-debug.apk
+            v12/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Android emulator smoke test (debug and release)
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
-          target: google_apis
+          api-level: 30
+          target: default
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
           script: |
             set -e
             adb install v12/android/app/build/outputs/apk/debug/app-debug.apk
@@ -73,12 +96,3 @@ jobs:
               echo "Falha fatal ao iniciar o APK release"
               exit 1
             fi
-      - name: Upload APKs
-        uses: actions/upload-artifact@v4
-        with:
-          name: Zona-de-Extracao-V12-Android-builds
-          path: |
-            v12/android/app/build/outputs/apk/debug/app-debug.apk
-            v12/android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
